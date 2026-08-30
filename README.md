@@ -2,6 +2,8 @@
 
 比较两个 PDF 或两组页面图像的差异。支持像素比较、叠置比较，以及对带活字 PDF 的按页文本差异报告。
 
+*本库在[compare-image](https://github.com/Fusyong/compare-image)的基础上改造而成。*
+
 ## 目录结构
 
 ```
