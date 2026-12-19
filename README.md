@@ -1,6 +1,16 @@
 # PDFDiffer
 
-比较两个 PDF 或两组页面图像的差异。支持像素比较、叠置比较，以及对带活字 PDF 的按页文本差异报告。
+PDFDiffer用于比较两个 PDF 或两组页面图像的差异。支持叠置比较、像素比较和页面文字（要求文字可提取）比较。
+
+目标使用场景是，图书编辑检查同一个排版文件生成的两个版本的PDF，是否发生了微量图文变动。（变动较大的文本、长篇文本，则建议用VSCode比较差异。）
+
+可以打包为exe程序。
+
+项目地址如下：
+
+https://github.com/Fusyong/PDFDiffer
+
+如果你不会安装使用，可以把上面的地址告诉Workbuddy，让它帮你下载、安装，并打包为可直接运行的程序。
 
 *本库在[compare-image](https://github.com/Fusyong/compare-image)的基础上改造而成。*
 
