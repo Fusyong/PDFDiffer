@@ -46,7 +46,7 @@ python -m pdfdiffer
 
 - **PDF**：加载左/右 PDF；按页渲染；可用像素 / 叠置 / 文本比较。  
 - **图组**：加载左/右图组，或自动读取 `img/L`、`img/R`。  
-- **文本模式**：两侧均为带活字 PDF 时可用；扫描件请用像素/叠置。
+- **文本模式**：两侧均为带活字 PDF 时可用；扫描件请用像素/叠置。顺序默认按 PDF 原始文本流（换行保留，字距写成空格），也可改为版面顺序。文本组里可取消「优先用 VS Code」：勾选时用 VS Code 打开左右对照，未安装则自动改用浏览器。
 
 ## 打包为 Windows exe
 
@@ -54,8 +54,10 @@ python -m pdfdiffer
 
 ```powershell
 .\scripts\build_exe.ps1
-# 清理后重打：  .\scripts\build_exe.ps1 -Clean
-# 单文件 exe：  .\scripts\build_exe.ps1 -OneFile
+# 清理后重打：  
+.\scripts\build_exe.ps1 -Clean
+# 单文件 exe：  
+.\scripts\build_exe.ps1 -OneFile
 ```
 
 默认生成 **目录版**（启动更快）：`dist\PDFDiffer\PDFDiffer.exe`，分发时请拷贝整个 `dist\PDFDiffer\` 文件夹。`-OneFile` 则生成单个 `dist\PDFDiffer.exe`（体积大、首次启动较慢）。
@@ -80,7 +82,9 @@ python -m unittest tests.test_fixtures -v
 
 - **PyMuPDF**：PDF 渲染与文本抽取  
 - **OpenCV / NumPy / Pillow**：图像处理与显示  
-- **difflib.HtmlDiff**：文本差异报告（`text_diff.html`）  
+- **VS Code `--diff`**：文本左右对照（可在界面关闭）  
+- **jsdiff + diff2html**：未安装 VS Code 时的浏览器左右对照（`text_diff.html`，字符级高亮）  
+- **difflib**：侧栏中的简短差异摘要  
 - **Tkinter**：界面  
 
 ## 参考资料

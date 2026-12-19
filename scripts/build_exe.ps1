@@ -47,6 +47,7 @@ if ($OneFile) {
         --exclude-module matplotlib `
         --exclude-module scipy `
         --exclude-module pandas `
+        --add-data "$(Join-Path $Root 'pdfdiffer\vendor');pdfdiffer\vendor" `
         (Join-Path $Root "main.py")
 } else {
     & $VenvPyInstaller --noconfirm --clean (Join-Path $Root "PDFDiffer.spec")

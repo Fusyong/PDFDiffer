@@ -7,7 +7,7 @@
 3. **pillow**（PIL）— Tk 画布显示
 4. **pymupdf**（`import pymupdf`）— PDF 渲染与嵌入文本抽取
 
-标准库：`difflib`（文本 HTML diff）、`tkinter`、`webbrowser` 等。
+标准库：`difflib`（侧栏差异摘要）、`tkinter`、`webbrowser` 等。文本左右对照不另装 Python 包：优先调用本机 VS Code；否则使用随包附带的 jsdiff 与 diff2html（见 `pdfdiffer/vendor/`）。
 
 应用代码位于 `pdfdiffer/` 包内。
 

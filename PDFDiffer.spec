@@ -8,7 +8,14 @@ a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[
+        ("pdfdiffer/vendor/diff.min.js", "pdfdiffer/vendor"),
+        ("pdfdiffer/vendor/diff2html-ui-base.min.js", "pdfdiffer/vendor"),
+        ("pdfdiffer/vendor/diff2html.min.css", "pdfdiffer/vendor"),
+        ("pdfdiffer/vendor/diff.LICENSE", "pdfdiffer/vendor"),
+        ("pdfdiffer/vendor/diff2html.LICENSE.md", "pdfdiffer/vendor"),
+        ("pdfdiffer/vendor/VERSIONS.txt", "pdfdiffer/vendor"),
+    ],
     hiddenimports=[
         'pymupdf',
         'fitz',

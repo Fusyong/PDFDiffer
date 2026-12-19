@@ -15,6 +15,12 @@ from .cv_utils import (
     cv_resize, cv_cvtColor, cv_drawMarker, cv_putText
 )
 from .sources import PageSource, ImageFolderSource, PdfDocumentSource, CacheKey
+from .settings import (
+    prefer_vscode_diff,
+    set_prefer_vscode_diff,
+    set_text_extract_mode,
+    text_extract_mode,
+)
 from .text_diff import compare_page_text
 
 # 类型别名定义
@@ -303,24 +309,60 @@ class ImageComparisonApp:
         mode_frame = ttk.LabelFrame(toolbar, text="比较模式")
         mode_frame.pack(fill=tk.X, padx=5, pady=2)
 
-        # 模式选择 - 第一行
-        mode_select_frame = ttk.Frame(mode_frame)
-        mode_select_frame.pack(fill=tk.X, padx=5, pady=2)
         self.mode_var = tk.StringVar(value="overlay")
-        ttk.Radiobutton(mode_select_frame, text="叠加", variable=self.mode_var, value="overlay").pack(side=tk.LEFT, padx=5)
-        ttk.Radiobutton(mode_select_frame, text="像素", variable=self.mode_var, value="compare").pack(side=tk.LEFT, padx=5)
-        ttk.Radiobutton(mode_select_frame, text="文本", variable=self.mode_var, value="text").pack(side=tk.LEFT, padx=5)
 
-        # 叠加模式的透明度控制 - 第二行
-        alpha_frame = ttk.Frame(mode_frame)
-        alpha_frame.pack(fill=tk.X, padx=5, pady=2)
-        ttk.Label(alpha_frame, text="叠加透明度:").pack(side=tk.LEFT)
+        overlay_group = ttk.LabelFrame(mode_frame)
+        overlay_group.pack(fill=tk.X, padx=4, pady=(2, 2))
+        overlay_group.configure(labelwidget=ttk.Radiobutton(
+            overlay_group, text="叠加", variable=self.mode_var, value="overlay"
+        ))
+        alpha_frame = ttk.Frame(overlay_group)
+        alpha_frame.pack(fill=tk.X, padx=4, pady=4)
+        ttk.Label(alpha_frame, text="透明度").pack(side=tk.LEFT)
         self.alpha_entry = ttk.Entry(alpha_frame, width=5)
-        self.alpha_entry.insert(0, "50")  # 默认透明度50%
-        self.alpha_entry.pack(side=tk.LEFT, padx=5)
+        self.alpha_entry.insert(0, "50")
+        self.alpha_entry.pack(side=tk.LEFT, padx=4)
         ttk.Label(alpha_frame, text="%").pack(side=tk.LEFT)
-        # 绑定回车键事件
         self.alpha_entry.bind("<Return>", self.on_alpha_change)
+
+        pixel_group = ttk.LabelFrame(mode_frame)
+        pixel_group.pack(fill=tk.X, padx=4, pady=2)
+        pixel_group.configure(labelwidget=ttk.Radiobutton(
+            pixel_group, text="像素", variable=self.mode_var, value="compare"
+        ))
+        # 没有附加选项。空的分组框高度会变成 1 像素，标题上的单选也随之不可见。
+        ttk.Frame(pixel_group, height=4).pack(fill=tk.X)
+
+        text_group = ttk.LabelFrame(mode_frame)
+        text_group.pack(fill=tk.X, padx=4, pady=(2, 4))
+        text_group.configure(labelwidget=ttk.Radiobutton(
+            text_group, text="文本", variable=self.mode_var, value="text"
+        ))
+        self.prefer_vscode_var = tk.BooleanVar(value=prefer_vscode_diff())
+        ttk.Checkbutton(
+            text_group,
+            text="优先用 VS Code",
+            variable=self.prefer_vscode_var,
+            command=self._save_vscode_pref,
+        ).pack(anchor=tk.W, padx=4, pady=(4, 2))
+        extract_row = ttk.Frame(text_group)
+        extract_row.pack(fill=tk.X, padx=4, pady=(0, 4))
+        ttk.Label(extract_row, text="顺序").pack(side=tk.LEFT)
+        self.text_extract_var = tk.StringVar(value=text_extract_mode())
+        ttk.Radiobutton(
+            extract_row,
+            text="文本流",
+            variable=self.text_extract_var,
+            value="raw",
+            command=self._save_text_extract_mode,
+        ).pack(side=tk.LEFT, padx=(4, 2))
+        ttk.Radiobutton(
+            extract_row,
+            text="版面",
+            variable=self.text_extract_var,
+            value="layout",
+            command=self._save_text_extract_mode,
+        ).pack(side=tk.LEFT, padx=2)
 
         # 比较按钮
         self.compare_button = ttk.Button(toolbar, text="比较/原图 Alt+Q", command=self.toggle_compare)
@@ -599,8 +641,9 @@ class ImageComparisonApp:
         assert self.left_source is not None and self.right_source is not None
         left_i = self._page_index("left")
         right_i = self._page_index("right")
-        left_text = self.left_source.get_text(left_i)
-        right_text = self.right_source.get_text(right_i)
+        extract_mode = self.text_extract_var.get()
+        left_text = self.left_source.get_text(left_i, extract_mode)
+        right_text = self.right_source.get_text(right_i, extract_mode)
         if left_text is None or right_text is None:
             self.show_info("无法提取文本（请确认 PDF 含嵌入文字）")
             self.is_comparing = False
@@ -617,8 +660,13 @@ class ImageComparisonApp:
 
         left_desc = f"{self.left_source.label} p{left_i + 1}"
         right_desc = f"{self.right_source.label} p{right_i + 1}"
-        path, summary, has_diff = compare_page_text(
-            left_text, right_text, left_desc, right_desc
+        result = compare_page_text(
+            left_text,
+            right_text,
+            left_desc,
+            right_desc,
+            prefer_vscode=bool(self.prefer_vscode_var.get()),
+            merge_lines=extract_mode != "raw",
         )
 
         # 画布保持原页预览
@@ -629,11 +677,27 @@ class ImageComparisonApp:
             self.display_image(self.right_canvas, self.right_image, self.right_markers)
             self.right_result = self.right_image
 
-        if has_diff:
-            brief = summary if len(summary) < 400 else summary[:400] + "\n…"
-            self.show_info(f"已打开文本差异报告\n{os.path.basename(path)}\n{brief}")
+        if result.note:
+            head = result.note
+        elif result.method == "vscode":
+            head = "已用 VS Code 打开文本差异"
         else:
-            self.show_info(f"当前页文本相同（已打开报告 {os.path.basename(path)}）")
+            head = "已打开左右对照差异"
+        kind = "文本流" if extract_mode == "raw" else "版面"
+        head = f"{kind}\n{head}"
+        if result.has_diff:
+            brief = result.summary if len(result.summary) < 400 else result.summary[:400] + "\n…"
+            self.show_info(f"{head}\n{brief}" if brief else head)
+        else:
+            self.show_info(f"{head}\n当前页文本相同")
+
+    def _save_vscode_pref(self) -> None:
+        """记住「文本比较是否优先用 VS Code」。"""
+        set_prefer_vscode_diff(bool(self.prefer_vscode_var.get()))
+
+    def _save_text_extract_mode(self) -> None:
+        """记住文本提取用原始文本流还是版面。"""
+        set_text_extract_mode(self.text_extract_var.get())
 
     def load_image_group(self, side):
         """加载图片组目录为 ImageFolderSource。"""

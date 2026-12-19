@@ -1,0 +1,13 @@
+Vendored browser assets for the text-diff fallback. Do not edit by hand.
+
+diff 9.0.0 (jsdiff)
+  https://github.com/kpdecker/jsdiff
+  License: BSD-3-Clause (diff.LICENSE)
+  File: diff.min.js
+
+diff2html 3.8.17
+  https://github.com/rtfpessoa/diff2html
+  License: MIT (diff2html.LICENSE.md)
+  Files: diff2html-ui-base.min.js, diff2html.min.css
+  The UI bundle includes jsdiff and renders a side-by-side view.
+  diffStyle "char" uses jsdiff character diff inside each line.
