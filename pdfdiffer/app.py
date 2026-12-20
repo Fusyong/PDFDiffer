@@ -193,7 +193,7 @@ class ImageComparisonApp:
 
         # 工具栏（移到左侧）
         toolbar = ttk.LabelFrame(left_panel, text="操作")
-        toolbar.pack(fill=tk.X, pady=5)
+        toolbar.pack(fill=tk.BOTH, expand=True, pady=5)
 
         # 加载 PDF（置于图组按钮之上）
         pdf_buttons_frame = ttk.Frame(toolbar)
@@ -374,16 +374,42 @@ class ImageComparisonApp:
         ttk.Button(page_frame, text="上页 PgUp", command=lambda: self.navigate_images(-1)).pack(side=tk.LEFT, expand=True, padx=(0,2))
         ttk.Button(page_frame, text="下页 PgDn", command=lambda: self.navigate_images(1)).pack(side=tk.LEFT, expand=True, padx=(2,0))
 
-        # 添加提示信息区域到工具栏
-        info_frame = ttk.LabelFrame(toolbar, text="提示信息")
-        info_frame.pack(fill=tk.X, padx=5, pady=2)
-        self.info_label = ttk.Label(info_frame, text="", wraplength=170)
-        self.info_label.pack(fill=tk.X, padx=5, pady=2)
-
-        # 添加放大器按钮
+        # 放大器放在提示信息之前
         self.zoom_mode = False
         self.zoom_button = ttk.Button(toolbar, text="放大器 Alt+Z", command=self.toggle_zoom_mode)
         self.zoom_button.pack(fill=tk.X, padx=5, pady=2)
+
+        # 提示信息占满侧栏剩余宽高；内容超出时显示滚动条
+        info_frame = ttk.LabelFrame(toolbar, text="提示信息")
+        info_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=2)
+        info_body = ttk.Frame(info_frame)
+        info_body.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+        info_body.columnconfigure(0, weight=1)
+        info_body.rowconfigure(0, weight=1)
+        self.info_text = tk.Text(
+            info_body,
+            height=1,
+            width=1,
+            wrap=tk.NONE,
+            relief=tk.FLAT,
+            borderwidth=0,
+            highlightthickness=0,
+            state=tk.DISABLED,
+            font="TkDefaultFont",
+        )
+        self.info_vscroll = ttk.Scrollbar(
+            info_body, orient=tk.VERTICAL, command=self.info_text.yview
+        )
+        self.info_hscroll = ttk.Scrollbar(
+            info_body, orient=tk.HORIZONTAL, command=self.info_text.xview
+        )
+        self.info_text.configure(
+            yscrollcommand=self._sync_info_vscroll,
+            xscrollcommand=self._sync_info_hscroll,
+        )
+        self.info_text.grid(row=0, column=0, sticky="nsew")
+        self.info_text.bind("<MouseWheel>", self._on_info_wheel)
+        self.info_text.bind("<Shift-MouseWheel>", self._on_info_shift_wheel)
 
         # 图像显示区域（在右侧面板）
         image_frame = ttk.Frame(right_panel)
@@ -406,8 +432,39 @@ class ImageComparisonApp:
 
     def show_info(self, message):
         """显示提示信息"""
-        self.info_label.config(text=message)
+        self.info_text.configure(state=tk.NORMAL)
+        self.info_text.delete("1.0", tk.END)
+        self.info_text.insert("1.0", message or "")
+        self.info_text.configure(state=tk.DISABLED)
+        self.info_text.yview_moveto(0)
+        self.info_text.xview_moveto(0)
         self.root.update()
+
+    def _sync_info_vscroll(self, first, last):
+        """内容高于提示框时显示纵向滚动条。"""
+        self.info_vscroll.set(first, last)
+        if float(first) <= 0.0 and float(last) >= 1.0:
+            self.info_vscroll.grid_remove()
+        else:
+            self.info_vscroll.grid(row=0, column=1, sticky="ns")
+
+    def _sync_info_hscroll(self, first, last):
+        """内容宽于提示框时显示横向滚动条。"""
+        self.info_hscroll.set(first, last)
+        if float(first) <= 0.0 and float(last) >= 1.0:
+            self.info_hscroll.grid_remove()
+        else:
+            self.info_hscroll.grid(row=1, column=0, sticky="ew")
+
+    def _on_info_wheel(self, event):
+        """在提示信息上滚动纵向内容。"""
+        self.info_text.yview_scroll(int(-event.delta / 120), "units")
+        return "break"
+
+    def _on_info_shift_wheel(self, event):
+        """按住 Shift 时横向滚动提示信息。"""
+        self.info_text.xview_scroll(int(-event.delta / 120), "units")
+        return "break"
 
     def check_and_use_cache(self) -> bool:
         """检查是否有可用的缓存，如果有则使用
